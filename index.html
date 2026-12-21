@@ -18,10 +18,15 @@
 <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js"></script>
 
 <style>
-/* ================= 상장 전용 폰트 ================= */
+/* ================= 상장 & 직인 전용 폰트 ================= */
 @font-face {
   font-family: 'ChosunGs';
   src: url('https://raw.githubusercontent.com/sae6gnicky/awardceremony/main/ChosunGs.TTF') format('truetype');
+  font-display: block;
+}
+@font-face {
+  font-family: 'WooriJeonseoRound';
+  src: url('https://raw.githubusercontent.com/sae6gnicky/awardceremony/main/WooriJeonseoRound.ttf') format('truetype');
   font-display: block;
 }
 
@@ -182,7 +187,21 @@ textarea { resize: vertical; line-height: 1.5; }
 #qr img, #qr canvas { width: 300px !important; height: 300px !important; display: block; }
 .qr-placeholder { font-size: 120px; color: #E9D3B5; font-family: 'Jua'; }
 .qr-caption { margin: 0; font-family: 'Jua'; font-size: 26px; color: var(--primary-d); }
+.qr-links { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
 .small-link { font-size: 17px; }
+.copy-link-btn {
+  font-family: 'Jua', sans-serif;
+  font-size: 16px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--primary);
+  background: #FFF6E9;
+  color: var(--primary-d);
+  cursor: pointer;
+  transition: all .15s;
+}
+.copy-link-btn:hover { background: var(--primary); color: #fff; }
+.copy-link-btn:active { transform: translateY(2px); }
 .nav-row { display: flex; gap: 14px; justify-content: center; align-items: center; flex-wrap: wrap; }
 
 .feed { display: flex; flex-direction: column; margin-bottom: 0; max-height: calc(100vh - 140px); min-height: 640px; }
@@ -325,11 +344,36 @@ textarea { resize: vertical; line-height: 1.5; }
   cursor: pointer;
 }
 .stamp-thumb {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   object-fit: contain;
   margin-left: auto;
   border-radius: 6px;
+}
+.stamp-custom-area {
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 2px dashed var(--primary);
+  border-radius: 14px;
+}
+.stamp-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.stamp-custom-row input[type="text"] {
+  flex: 1;
+  font-size: 20px;
+  padding: 10px 14px;
+}
+.stamp-preview-lg {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  flex-shrink: 0;
+  background: #FFFDF8;
+  border-radius: 8px;
 }
 .typo-box {
   background: #FFFBF3;
@@ -501,7 +545,10 @@ textarea { resize: vertical; line-height: 1.5; }
         <div class="qr-area">
           <div class="qr-box"><div id="qr"></div></div>
           <p class="qr-caption" id="qrCaption">🎰 버튼을 눌러 첫 번째 친구를 뽑아요!</p>
-          <a id="studentLink" class="small-link hidden" target="_blank" rel="noopener">🔗 학생 화면 새 창으로 열기 (테스트용)</a>
+          <div id="qrLinks" class="qr-links hidden">
+            <a id="studentLink" class="small-link" target="_blank" rel="noopener">🔗 학생 화면 새 창으로 열기 (테스트용)</a>
+            <button type="button" id="btnCopyLink" class="copy-link-btn">📋 링크 복사하기</button>
+          </div>
         </div>
       </div>
       <div class="nav-row">
@@ -533,9 +580,7 @@ textarea { resize: vertical; line-height: 1.5; }
         <button class="btn big" id="btnPdfOne">📄 현재 학생 상장 PDF 다운로드</button>
       </div>
       <div class="cert-side">
-        <button class="btn green big" id="btnMakeAward2">✨ AI로 상장 만들기</button>
         <button class="btn pink big" id="btnMakeAllAwards">⚡ 전체 학생 AI 상장 한 번에 만들기</button>
-        <button class="btn yellow" id="btnBlankAward">📝 기본 양식으로 직접 쓰기</button>
         <div class="tip">
           ✏️ <b>상장 위의 글자를 클릭하면 바로 고칠 수 있어요.</b><br>
           · 상장 이름, 학년 반, 이름, 본문, 날짜, 수여인 모두 수정 가능<br>
@@ -558,16 +603,18 @@ textarea { resize: vertical; line-height: 1.5; }
               <input type="radio" name="certStamp" value="none" checked>
               <span>직인도장 없음 (기본)</span>
             </label>
-            <label class="stamp-opt" data-stamp="happy">
-              <input type="radio" name="certStamp" value="happy">
-              <span>행복한 우리반 친구들</span>
-              <img class="stamp-thumb" data-stamp-thumb="happy" src="https://raw.githubusercontent.com/sae6gnicky/awardceremony/main/happy.png" crossorigin="anonymous" alt="">
+            <label class="stamp-opt" data-stamp="custom">
+              <input type="radio" name="certStamp" value="custom">
+              <span>직인 만들기 (9자 문구 입력)</span>
+              <img class="stamp-thumb" id="customStampThumb" alt="">
             </label>
-            <label class="stamp-opt" data-stamp="cheerup">
-              <input type="radio" name="certStamp" value="cheerup">
-              <span>널항상 아끼고 응원해</span>
-              <img class="stamp-thumb" data-stamp-thumb="cheerup" src="https://raw.githubusercontent.com/sae6gnicky/awardceremony/main/cheerup.png" crossorigin="anonymous" alt="">
-            </label>
+          </div>
+          <div class="stamp-custom-area hidden" id="stampCustomArea">
+            <div class="stamp-custom-row">
+              <input type="text" id="inStampText" maxlength="9" placeholder="9자 입력 (예: 행복한우리반친구들)">
+              <img class="stamp-preview-lg" id="customStampPreview" alt="직인 미리보기">
+            </div>
+            <p class="hint" style="margin-top:8px;font-size:16px;">띄어쓰기 없이 9글자를 입력하면 3×3 전서체 직인으로 자동 완성돼요.</p>
           </div>
         </div>
         <div class="typo-box">
@@ -644,18 +691,13 @@ textarea { resize: vertical; line-height: 1.5; }
 <script>
 /* ===================== 상수 ===================== */
 const BG_URL     = 'https://raw.githubusercontent.com/sae6gnicky/awardceremony/main/bgimage.png';
-const STAMP_URLS = {
-  happy:   'https://raw.githubusercontent.com/sae6gnicky/awardceremony/main/happy.png',
-  cheerup: 'https://raw.githubusercontent.com/sae6gnicky/awardceremony/main/cheerup.png'
-};
+const DEFAULT_STAMP_TEXT = '행복한우리반친구들';
 const STORE_KEY  = 'woori_award_ceremony_v1';
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
-// 구글 API 오류 메시지가 직접 권장하는 최신 모델을 1순위로, 항상 최신 Flash를 가리키는 별칭을 2순위로 둠
 const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash'];
 const GEMINI_CACHE_KEY = 'woori_award_gemini_model_v2';
 const CERT_W = 794, CERT_H = 1123;   // A4 (96dpi) 비율
 
-// 별도 회원가입/설정 없이 바로 동작하는 무료 공개 실시간 통신 서버 (다중 백업 구성)
 const MQTT_BROKERS = [
   'wss://broker.emqx.io:8084/mqtt',
   'wss://broker.hivemq.com:8884/mqtt',
@@ -695,6 +737,25 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+async function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {}
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove();
+  return ok;
+}
+
 let toastTimer = null;
 function toast(msg, ms = 2600) {
   $$('.toast').forEach(t => t.remove());
@@ -726,11 +787,17 @@ function celebrate() {
 /* ===================== 상태 (localStorage) ===================== */
 function defaultState() {
   return {
-    settings: { school: '', grade: '', cls: '', apiKey: '', room: genRoom(), stamp: 'none', awardDate: '' },
+    settings: {
+      school: '', grade: '', cls: '', apiKey: '',
+      room: genRoom(),
+      stamp: 'none',
+      stampText: DEFAULT_STAMP_TEXT,
+      awardDate: ''
+    },
     students: [],
     currentIndex: -1,
-    praises: {},   // { safeKey(이름): { id: { text, time } } }
-    awards: {},    // { safeKey(이름): { title, classText, nameText, body, date, giver } }
+    praises: {},
+    awards: {},
     started: false
   };
 }
@@ -741,6 +808,13 @@ function loadState() {
       const d = defaultState();
       const merged = Object.assign(d, s, { settings: Object.assign(d.settings, s.settings || {}) });
       if (!merged.settings.room) merged.settings.room = genRoom();
+      // 예전 happy/cheerup 설정이 남아있으면 기본값으로 정리
+      if (merged.settings.stamp !== 'none' && merged.settings.stamp !== 'custom') {
+        merged.settings.stamp = 'none';
+      }
+      if (typeof merged.settings.stampText !== 'string') {
+        merged.settings.stampText = DEFAULT_STAMP_TEXT;
+      }
       return merged;
     }
   } catch (e) { console.warn(e); }
@@ -791,7 +865,7 @@ function handleIncomingPraise(payload) {
   if (!text) return;
 
   if (!state.praises[key]) state.praises[key] = {};
-  if (state.praises[key][id]) return; // 이미 수신한 칭찬 중복 방지
+  if (state.praises[key][id]) return;
 
   state.praises[key][id] = { text, time };
   saveState();
@@ -836,7 +910,6 @@ function startListening() {
   stopListening();
   listeningRoom = room;
 
-  // 1) 같은 브라우저 탭 간 즉시 통신 (교사 컴퓨터에서 테스트 링크로 열었을 때 0초 반응)
   if (typeof BroadcastChannel !== 'undefined') {
     try {
       localBc = new BroadcastChannel(`woori_award_${room}`);
@@ -846,7 +919,6 @@ function startListening() {
     } catch (e) { console.warn(e); }
   }
 
-  // 2) 무료 공개 MQTT over WebSocket 브로커 다중 연결 (별도 설정 없이 전 세계 어디서나 즉시 수신)
   if (typeof mqtt !== 'undefined') {
     const topic = roomTopic(room);
     MQTT_BROKERS.forEach(url => {
@@ -875,7 +947,6 @@ function startListening() {
     });
   }
 
-  // 3) ntfy.sh SSE 백업 채널 (학교 방화벽 등에서 WebSocket이 막혀 있을 때 HTTPS로 수신)
   if (typeof EventSource !== 'undefined') {
     try {
       ntfyEs = new EventSource(`https://ntfy.sh/${ntfyTopic(room)}/sse`);
@@ -894,12 +965,8 @@ function startListening() {
   }
 }
 
-/* ===================== 상장 배경 및 직인 이미지 (CORS 대응) ===================== */
+/* ===================== 상장 배경 & 전서체 직인 생성 ===================== */
 let bgDataUrl = BG_URL;
-const stampDataUrls = {
-  happy: STAMP_URLS.happy,
-  cheerup: STAMP_URLS.cheerup
-};
 
 function loadImgAsDataUrl(url) {
   return new Promise(resolve => {
@@ -925,24 +992,76 @@ const bgPromise = loadImgAsDataUrl(BG_URL).then(dataUrl => {
   $$('.cert-bg').forEach(el => { el.src = bgDataUrl; });
 });
 
-const stampsPromise = Promise.all([
-  loadImgAsDataUrl(STAMP_URLS.happy).then(u => {
-    stampDataUrls.happy = u;
-    $$('[data-stamp-thumb="happy"]').forEach(el => { el.src = u; });
-  }),
-  loadImgAsDataUrl(STAMP_URLS.cheerup).then(u => {
-    stampDataUrls.cheerup = u;
-    $$('[data-stamp-thumb="cheerup"]').forEach(el => { el.src = u; });
-  })
-]).then(() => {
-  updateAllCertStamps();
-});
+/* 9자 전서체 직인 도장 이미지(DataURL) 생성 */
+function renderCustomStampDataUrl(rawText) {
+  const clean = String(rawText || '').replace(/\s+/g, '').slice(0, 9);
+  const chars = [...clean];
+  const size = 360;
+  const cv = document.createElement('canvas');
+  cv.width = size;
+  cv.height = size;
+  const ctx = cv.getContext('2d');
+
+  const color = '#C8232C';
+  const pad = 16;
+  const border = 14;
+  const radius = 26;
+
+  // 바깥쪽 둥근 사각 테두리
+  ctx.strokeStyle = color;
+  ctx.lineWidth = border;
+  const x = pad, y = pad, w = size - pad * 2, h = size - pad * 2;
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  ctx.lineTo(x + radius, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+  ctx.stroke();
+
+  // 내부 3x3 격자에 글자 배치 (가로 방향: 1~3 / 4~6 / 7~9)
+  const innerPad = pad + border + 10;
+  const innerSize = size - innerPad * 2;
+  const cell = innerSize / 3;
+
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `92px "WooriJeonseoRound", "ChosunGs", serif`;
+
+  for (let i = 0; i < 9; i++) {
+    const ch = chars[i];
+    if (!ch) continue;
+    const row = Math.floor(i / 3);
+    const col = i % 3;
+    const cx = innerPad + col * cell + cell / 2;
+    const cy = innerPad + row * cell + cell / 2 + 3;
+    ctx.fillText(ch, cx, cy);
+  }
+
+  return cv.toDataURL('image/png');
+}
+
+function updateStampPreviews() {
+  const txt = (state.settings.stampText || '').trim();
+  const dataUrl = renderCustomStampDataUrl(txt || DEFAULT_STAMP_TEXT);
+  const thumb = $('#customStampThumb');
+  const prev = $('#customStampPreview');
+  if (thumb) thumb.src = dataUrl;
+  if (prev) prev.src = dataUrl;
+}
 
 async function ensureAssets() {
-  await Promise.all([bgPromise, stampsPromise]);
+  await bgPromise;
   try {
     await document.fonts.load('bold 40px "ChosunGs"', '상장');
     await document.fonts.load('40px "ChosunGs"', '상장');
+    await document.fonts.load('92px "WooriJeonseoRound"', state.settings.stampText || DEFAULT_STAMP_TEXT);
     await document.fonts.ready;
   } catch (e) { console.warn(e); }
 }
@@ -963,7 +1082,14 @@ function shortSchoolName(sc) {
 
 function getCurrentStampKey(award) {
   const st = (award && award.stamp) || state.settings.stamp || 'none';
-  return (st === 'happy' || st === 'cheerup') ? st : 'none';
+  return st === 'custom' ? 'custom' : 'none';
+}
+
+function getCurrentStampText(award) {
+  if (award && typeof award.stampText === 'string' && award.stampText.trim()) {
+    return award.stampText;
+  }
+  return state.settings.stampText || DEFAULT_STAMP_TEXT;
 }
 
 function makeAward(name, title, body) {
@@ -977,17 +1103,19 @@ function makeAward(name, title, body) {
     date: getAwardDateText(),
     giver: `${sc ? sc + ' ' : ''}${s.grade}학년 ${s.cls}반 친구들`,
     stamp: s.stamp || 'none',
+    stampText: s.stampText || DEFAULT_STAMP_TEXT,
     titleSize: s.titleSize || null,
     titleSpacing: s.titleSpacing !== undefined ? s.titleSpacing : null,
     titleScaleX: s.titleScaleX || 100
   };
 }
 
-function applyStampToCertEl(c, stampKey) {
+function applyStampToCertEl(c, stampKey, stampText) {
   const stampImg = c.querySelector('.cert-stamp');
   if (!stampImg) return;
-  if (stampKey === 'happy' || stampKey === 'cheerup') {
-    stampImg.src = stampDataUrls[stampKey] || STAMP_URLS[stampKey];
+  const clean = String(stampText || '').replace(/\s+/g, '');
+  if (stampKey === 'custom' && clean.length > 0) {
+    stampImg.src = renderCustomStampDataUrl(clean);
     stampImg.classList.remove('hidden');
   } else {
     stampImg.removeAttribute('src');
@@ -996,10 +1124,11 @@ function applyStampToCertEl(c, stampKey) {
 }
 
 function updateAllCertStamps() {
+  updateStampPreviews();
   const name = currentName();
   const award = name !== undefined ? state.awards[safeKey(name)] : null;
   if (previewCert) {
-    applyStampToCertEl(previewCert, getCurrentStampKey(award));
+    applyStampToCertEl(previewCert, getCurrentStampKey(award), getCurrentStampText(award));
   }
 }
 
@@ -1013,6 +1142,13 @@ function syncStampRadios() {
     const radio = label.querySelector('input[type="radio"]');
     if (radio) radio.checked = isMatch;
   });
+  const customArea = $('#stampCustomArea');
+  if (customArea) customArea.classList.toggle('hidden', key !== 'custom');
+  const inStamp = $('#inStampText');
+  if (inStamp && document.activeElement !== inStamp) {
+    inStamp.value = state.settings.stampText || '';
+  }
+  updateStampPreviews();
 }
 
 function createCert(award, editable) {
@@ -1032,7 +1168,7 @@ function createCert(award, editable) {
   const img = c.querySelector('.cert-bg');
   img.crossOrigin = 'anonymous';
   img.src = bgDataUrl;
-  applyStampToCertEl(c, getCurrentStampKey(award));
+  applyStampToCertEl(c, getCurrentStampKey(award), getCurrentStampText(award));
   c.querySelectorAll('[data-f]').forEach(el => {
     el.textContent = award[el.dataset.f] || '';
     if (editable) {
@@ -1079,7 +1215,6 @@ function syncTitleTypoControls(award) {
   $('#valTitleScaleX').textContent = scaleX + '%';
 }
 
-/* 글자 수에 따라 제목·본문 크기 자동 맞춤 (사용자 수동 조절값 우선 적용) */
 function fitCert(c, award) {
   const t = c.querySelector('.c-title');
   const typo = getTitleTypo(award);
@@ -1125,8 +1260,6 @@ function renderCertPreview() {
   $('#certStudentLabel').textContent = noStudent ? '' : `— ${name}`;
   $('#btnPdfOne').disabled = !award;
   $('#btnMakeAward').disabled = noStudent;
-  $('#btnMakeAward2').disabled = noStudent;
-  $('#btnBlankAward').disabled = noStudent;
 
   syncStampRadios();
   if (!award) {
@@ -1146,7 +1279,7 @@ function renderCertPreview() {
   c.querySelectorAll('[data-f]').forEach(el => {
     const f = el.dataset.f;
     el.addEventListener('input', () => {
-      award[f] = el.innerText.replace(/\n+$/, '');   // ✅ 수정 즉시 내부 데이터 + localStorage 반영
+      award[f] = el.innerText.replace(/\n+$/, '');
       state.awards[safeKey(name)] = award;
       saveState();
       if (f === 'title' || f === 'body') {
@@ -1306,7 +1439,6 @@ ${list}
     return { title: String(obj.title).trim(), body: String(obj.body).trim() };
   }
 
-  // 한 번 성공한 모델/옵션을 기억해 두었다가 다음부터는 바로 그 모델로 호출 (재시도 낭비 제거)
   const cached = getCachedGemini();
   const order = cached && GEMINI_MODELS.includes(cached.model)
     ? [cached.model, ...GEMINI_MODELS.filter(m => m !== cached.model)]
@@ -1321,7 +1453,6 @@ ${list}
       return r;
     } catch (e) {
       lastErr = e;
-      // thinkingConfig 옵션 미지원 에러 시 기본 호출로 즉시 폴백
       if (!useBasicFirst && e.status === 400 && /thinking/i.test(e.message)) {
         try {
           const r = await requestModel(model, bodyBasic);
@@ -1331,7 +1462,6 @@ ${list}
           lastErr = e2;
         }
       }
-      // 모델 미존재/지원 종료 시에만 다음 백업 모델로 이동
       if (isModelGoneError(lastErr)) {
         if (cached && cached.model === model) clearCachedGemini();
         continue;
@@ -1455,7 +1585,7 @@ async function readRosterFile(file) {
     const wb = XLSX.read(buf, { type: 'array' });
     const ws = wb.Sheets[wb.SheetNames[0]];
     const rows = XLSX.utils.sheet_to_json(ws, { header: 1, blankrows: false, defval: '' });
-    const names = rows.map(r => String(r[0] == null ? '' : r[0]).trim()).filter(Boolean);   // ✅ A열만
+    const names = rows.map(r => String(r[0] == null ? '' : r[0]).trim()).filter(Boolean);
     if (names.length && /^(이름|성명|학생|학생명|학생\s?이름|name)$/i.test(names[0])) names.shift();
     if (!names.length) return toast('A열에서 이름을 찾지 못했어요 😢');
     $('#inNames').value = names.join('\n');
@@ -1482,10 +1612,10 @@ function downloadExcel() {
   });
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = [
-    { wch: 14 }, // A열: 학생 이름
-    { wch: 22 }, // B열: 상 이름
-    { wch: 65 }, // C열: 최종 상장 문구
-    ...Array.from({ length: max }, () => ({ wch: 45 })) // D열~: 개별 칭찬
+    { wch: 14 },
+    { wch: 22 },
+    { wch: 65 },
+    ...Array.from({ length: max }, () => ({ wch: 45 }))
   ];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, '칭찬 모음');
@@ -1579,10 +1709,11 @@ function renderQR() {
   box.innerHTML = '';
   const name = currentName();
   const link = $('#studentLink');
+  const qrLinks = $('#qrLinks');
   if (name === undefined) {
     box.innerHTML = '<div class="qr-placeholder">?</div>';
     $('#qrCaption').textContent = '🎰 버튼을 눌러 첫 번째 친구를 뽑아요!';
-    link.classList.add('hidden');
+    qrLinks.classList.add('hidden');
     return;
   }
   const url = studentUrl(name);
@@ -1599,7 +1730,7 @@ function renderQR() {
   }
   $('#qrCaption').textContent = `📱 QR을 찍고 ${name} 친구를 칭찬해요!`;
   link.href = url;
-  link.classList.remove('hidden');
+  qrLinks.classList.remove('hidden');
 }
 
 function renderFeed(newIds = new Set()) {
@@ -1676,7 +1807,6 @@ function showStudent() {
   updateNavButtons();
 }
 
-/* 🎰 슬롯머신 애니메이션 → 명단 순서의 학생에게 멈춤 */
 function goTo(idx, steps = 28, party = false) {
   const len = state.students.length;
   if (spinning || !len || idx < 0 || idx >= len) return;
@@ -1699,7 +1829,7 @@ function goTo(idx, steps = 28, party = false) {
       last = n;
       el.textContent = n;
       step++;
-      setTimeout(tick, 45 + Math.pow(step / steps, 2.6) * 380);   // 점점 느려지는 효과
+      setTimeout(tick, 45 + Math.pow(step / steps, 2.6) * 380);
     } else {
       el.classList.remove('spinning');
       spinning = false;
@@ -1717,7 +1847,6 @@ async function resetAll() {
   if (!confirm('정말로 삭제할까요? 되돌릴 수 없어요!')) return;
   showLoading('🗑️ 데이터를 지우고 있어요...');
   stopListening();
-  // API 키와 학교명은 편의를 위해 유지 (새 활동용 방 번호는 새로 발급)
   const keep = state.settings;
   state = defaultState();
   state.settings.apiKey = keep.apiKey;
@@ -1746,7 +1875,6 @@ function initStudent() {
     try { stuBc = new BroadcastChannel(`woori_award_${room}`); } catch (e) {}
   }
 
-  // 학생 화면 진입 즉시 백그라운드로 실시간 브로커들에 미리 연결
   if (typeof mqtt !== 'undefined') {
     MQTT_BROKERS.forEach(url => {
       try {
@@ -1766,14 +1894,12 @@ function initStudent() {
     const json = JSON.stringify(payload);
     let delivered = false;
 
-    // 0) 같은 브라우저 내 테스트용 즉시 전달
     if (stuBc) {
       try { stuBc.postMessage(payload); } catch (e) {}
     }
 
     const tasks = [];
 
-    // 1) 연결된 MQTT 브로커들로 전송
     stuClients.forEach(c => {
       tasks.push(new Promise((resolve, reject) => {
         const publishNow = () => {
@@ -1794,7 +1920,6 @@ function initStudent() {
       }));
     });
 
-    // 2) ntfy.sh HTTPS POST로도 동시 전송 (방화벽 대비 백업)
     tasks.push(
       fetch(`https://ntfy.sh/${ntfyTopic(room)}`, {
         method: 'POST',
@@ -1885,10 +2010,20 @@ function initTeacher() {
   $('#btnPrev').addEventListener('click', () => goTo(state.currentIndex - 1, 12));
   $('#btnNext').addEventListener('click', () => goTo(state.currentIndex + 1, 12));
   $('#btnMakeAward').addEventListener('click', generateAward);
-  $('#btnMakeAward2').addEventListener('click', generateAward);
   $('#btnMakeAllAwards').addEventListener('click', generateAllAwards);
   $('#btnMakeAllAwardsBottom').addEventListener('click', generateAllAwards);
-  $('#btnBlankAward').addEventListener('click', () => blankAward(false));
+
+  // 링크 복사하기
+  $('#btnCopyLink').addEventListener('click', async () => {
+    const name = currentName();
+    if (name === undefined) return;
+    const url = studentUrl(name);
+    const ok = await copyText(url);
+    if (ok) toast(`📋 ${name} 학생 칭찬 링크가 복사되었어요!`);
+    else toast('⚠️ 링크 복사에 실패했어요.');
+  });
+
+  // 상장 날짜 일괄 설정
   function applyBulkAwardDate(dateVal) {
     state.settings.awardDate = dateVal || '';
     const formatted = getAwardDateText();
@@ -1909,24 +2044,33 @@ function initTeacher() {
     $('#inAwardDate').value = '';
     applyBulkAwardDate('');
   });
+
+  // 직인 도장 선택 및 9자 입력 이벤트
   $$('#stampOptions input[name="certStamp"]').forEach(radio => {
     radio.addEventListener('change', () => {
-      const val = radio.value || 'none';
+      const val = radio.value === 'custom' ? 'custom' : 'none';
       state.settings.stamp = val;
-      // 현재 학생 및 이미 생성된 모든 상장에도 선택한 직인을 일괄 적용
       Object.keys(state.awards).forEach(k => {
-        if (state.awards[k]) state.awards[k].stamp = val;
+        if (state.awards[k]) {
+          state.awards[k].stamp = val;
+          state.awards[k].stampText = state.settings.stampText || DEFAULT_STAMP_TEXT;
+        }
       });
       saveState();
       syncStampRadios();
       updateAllCertStamps();
-      const labelMap = {
-        none: '직인도장 없음',
-        happy: '행복한 우리반 친구들',
-        cheerup: '널항상 아끼고 응원해'
-      };
-      toast(`💮 직인 설정: ${labelMap[val] || val}`);
+      toast(val === 'custom' ? '💮 직인 도장을 적용했어요!' : '💮 직인 도장을 숨겼어요!');
     });
+  });
+
+  $('#inStampText').addEventListener('input', e => {
+    const val = e.target.value.replace(/\s+/g, '').slice(0, 9);
+    state.settings.stampText = val;
+    Object.keys(state.awards).forEach(k => {
+      if (state.awards[k]) state.awards[k].stampText = val;
+    });
+    saveState();
+    updateAllCertStamps();
   });
 
   // 상 이름 글씨 크기 / 자간 / 장평 조절 이벤트
@@ -1965,8 +2109,9 @@ function initTeacher() {
   if (window.ResizeObserver) new ResizeObserver(scalePreview).observe($('#certViewport'));
   window.addEventListener('resize', scalePreview);
 
-  // 상장 폰트 미리 로드 후 프리뷰 다시 맞춤
+  // 상장 & 전서체 폰트 미리 로드 후 프리뷰 다시 맞춤
   ensureAssets().then(() => {
+    updateAllCertStamps();
     if (previewCert) {
       const nm = currentName();
       const aw = nm !== undefined ? state.awards[safeKey(nm)] : null;
